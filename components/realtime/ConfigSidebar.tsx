@@ -1,6 +1,11 @@
 'use client'
 
 import { useDomNode } from '@/lib/voice-agent/internals/dom-registry.ts'
+import {
+  reasoningEffortOptions,
+  getReasoningEffortOption,
+  CLIENT_DEFAULT_LIVE_REASONING_EFFORT
+} from '@/lib/voice-agent/config.ts'
 
 export function ConfigSidebar() {
   const configSidebarRef = useDomNode('configSidebar')
@@ -9,6 +14,8 @@ export function ConfigSidebar() {
   const configCloseBtnRef = useDomNode('configCloseBtn')
   const purposeSelectRef = useDomNode('purposeSelect')
   const purposeDescriptionRef = useDomNode('purposeDescription')
+  const reasoningEffortSelectRef = useDomNode('reasoningEffortSelect')
+  const reasoningEffortDescriptionRef = useDomNode('reasoningEffortDescription')
   const coachCalibratorFormRef = useDomNode('coachCalibratorForm')
   const coachRecommendationLabelRef = useDomNode('coachRecommendationLabel')
   const coachRecommendationDescriptionRef = useDomNode('coachRecommendationDescription')
@@ -62,6 +69,30 @@ export function ConfigSidebar() {
                 className="preset-description"
               >
                 一週間の出来事や学びを整理し、次の行動に繋げたいときに。
+              </p>
+            </div>
+            <div className="select-field reasoning-effort">
+              <label htmlFor="reasoning-effort-select">推論の深さ（gpt-realtime-2）</label>
+              <select
+                id="reasoning-effort-select"
+                ref={reasoningEffortSelectRef}
+                defaultValue={CLIENT_DEFAULT_LIVE_REASONING_EFFORT}
+              >
+                {reasoningEffortOptions.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p
+                id="reasoning-effort-description"
+                ref={reasoningEffortDescriptionRef}
+                className="preset-description"
+              >
+                {getReasoningEffortOption(CLIENT_DEFAULT_LIVE_REASONING_EFFORT).description}
+              </p>
+              <p className="reasoning-effort-note">
+                音声応答の速さと思考の深さのバランスを調整します。会話中は変更できません。背後の熟考エンジンは常に深い推論で次の一手を吟味します。
               </p>
             </div>
             <section className="coach-calibrator">

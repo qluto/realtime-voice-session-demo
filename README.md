@@ -1,18 +1,18 @@
 # 🌟 Weekly Reflection Coaching with AI
 
-A professional coaching experience using OpenAI's GPT Realtime API with ICF Core Competencies for guided weekly reflection sessions.
+A professional coaching experience powered by OpenAI's **gpt-realtime-2** reasoning voice model, with ICF Core Competencies for guided weekly reflection sessions.
 
 ## Features
 
-- 🧠 **ICF-Certified Coaching Approach**: Implements International Coach Federation Core Competencies
-- 🎤 **Real-time Voice Coaching**: Natural voice conversation using OpenAI's GPT Realtime API
-- 📋 **Structured Weekly Reflection**: 10-minute guided sessions with clear phases
-- 🔍 **Powerful Coaching Questions**: Research-based questions for deep reflection
+- 🧠 **GPT-5-class reasoning voice (gpt-realtime-2)**: The coach can think before it speaks, with a selectable reasoning effort (`minimal`→`xhigh`)
+- 🪄 **Deliberation Engine**: A high-effort, out-of-band reasoning loop reads the whole conversation, generates many candidate coaching moves, then *selects the best and discards the rest with reasons* — without ever stalling the live voice
+- 👁️ **Visible thinking ("思考プロセス" panel)**: See which options the AI considered, which it chose, and why it set the others aside
+- 🧭 **Live Conversation Compass**: The chosen move is fed straight into the live coach's instructions in real time
+- 🎤 **Real-time Voice Coaching**: Natural low-latency speech-to-speech over WebRTC
+- 📋 **Structured Weekly Reflection**: GROW-based guided sessions with adaptive intelligence
 - 🌐 **Browser-based Experience**: No downloads required, works in modern browsers
 - 🔒 **Secure & Private**: Ephemeral token authentication, no data storage
-- 📊 **Usage Analytics**: Console-based token and cost logging
-- 💰 **Cost Optimization**: Cached input monitoring and savings analysis
-- 🎯 **Professional Structure**: Opening → Reflection → Insights → Integration → Closing
+- 📊 **Usage Analytics**: Console-based token (incl. reasoning tokens) and cost logging
 
 ## Prerequisites
 
@@ -43,8 +43,13 @@ A professional coaching experience using OpenAI's GPT Realtime API with ICF Core
 
 ### Optional configuration
 
+- `OPENAI_REALTIME_MODEL` — Realtime model requested from OpenAI (defaults to `gpt-realtime-2`; must be a reasoning-capable realtime model)
+- `OPENAI_REALTIME_REASONING_EFFORT` — Default live-session reasoning effort: `minimal | low | medium | high | xhigh` (defaults to `low`)
+- `NEXT_PUBLIC_OPENAI_REALTIME_MODEL` / `NEXT_PUBLIC_OPENAI_REALTIME_REASONING_EFFORT` — Client-side fallbacks (inlined at build time)
+- `NEXT_PUBLIC_OPENAI_DELIBERATION_EFFORT` — Effort used by the out-of-band Deliberation Engine (defaults to `high`)
 - `NEXT_PUBLIC_TOKEN_ENDPOINT` — Override the token broker URL used by the browser (defaults to `/api/generate-token`)
-- `OPENAI_REALTIME_MODEL` — Override the realtime model requested from OpenAI (defaults to `gpt-realtime`)
+
+> Want to see the "maximum thinking assistant"? Set the in-app **推論の深さ** selector to `high`/`xhigh` and `NEXT_PUBLIC_OPENAI_DELIBERATION_EFFORT=xhigh`. Spoken responses get slower, but the deliberation gets deeper. See [`docs/reasoning-deliberation-engine.md`](docs/reasoning-deliberation-engine.md).
 
 ## Deploying to Vercel
 
@@ -133,10 +138,11 @@ Usage statistics are logged to the browser console every 10 seconds during an ac
     🚀 Cached Input Tokens: 128
     📝 Text Tokens: 89
     🎵 Audio Tokens: 156
+🧠 Reasoning Tokens: 64 (billed as output tokens)
 🎯 Token Type Breakdown:
   📝 Text Tokens: 381
   🎵 Audio Tokens: 385
-💰 Cost Breakdown (gpt-realtime pricing):
+💰 Cost Breakdown (gpt-realtime-2 pricing):
   💸 Input Cost: $0.0358 (1,119 tokens @ $32.00/1M)
   🚀 Cached Input Cost: $0.0001 (128 tokens @ $0.40/1M)
   📤 Output Cost: $0.0571 (892 tokens @ $64.00/1M)
@@ -149,7 +155,7 @@ Usage statistics are logged to the browser console every 10 seconds during an ac
 The application provides real-time cost analysis based on official OpenAI pricing:
 
 - **Live Cost Tracking**: Real-time cost calculation during conversations
-- **Pricing Models**: Support for gpt-realtime, gpt-4o-realtime-preview, and gpt-4o-mini-realtime-preview
+- **Pricing Models**: Support for gpt-realtime-2, gpt-realtime, gpt-4o-realtime-preview, and gpt-4o-mini-realtime-preview
 - **Cache Savings**: Calculate savings from cached input tokens
 - **Cost Breakdown**: Detailed breakdown of input, cached input, and output costs
 - **Token Type Analysis**: Separate tracking of text tokens vs audio tokens
@@ -159,9 +165,12 @@ The application provides real-time cost analysis based on official OpenAI pricin
 ### Supported Models & Pricing (per 1M tokens)
 | Model | Input | Cached Input | Output |
 |-------|-------|--------------|--------|
+| gpt-realtime-2 | $32.00 | $0.40 | $64.00 |
 | gpt-realtime | $32.00 | $0.40 | $64.00 |
 | gpt-4o-realtime-preview | $40.00 | $2.50 | $80.00 |
 | gpt-4o-mini-realtime-preview | $10.00 | $0.30 | $20.00 |
+
+> For gpt-realtime-2, reasoning tokens are billed as **output** tokens, so a higher reasoning effort increases output token usage.
 
 ## Manual Token Generation
 
@@ -174,7 +183,8 @@ curl -X POST https://api.openai.com/v1/realtime/client_secrets \
   -d '{
     "session": {
       "type": "realtime",
-      "model": "gpt-realtime"
+      "model": "gpt-realtime-2",
+      "reasoning": { "effort": "low" }
     }
   }'
 ```

@@ -1,5 +1,12 @@
-// OpenAI Audio Pricing (per 1M tokens) - Updated as of latest pricing
+// OpenAI Audio Pricing (per 1M tokens) - Updated as of latest pricing.
+// Note: gpt-realtime-2 reasoning tokens are billed as output tokens, so the
+// `output` rate already covers any reasoning the model performs.
 export const OPENAI_PRICING = {
+  'gpt-realtime-2': {
+    input: 32.00,
+    cachedInput: 0.40,
+    output: 64.00
+  },
   'gpt-realtime': {
     input: 32.00,
     cachedInput: 0.40,
@@ -44,8 +51,8 @@ export interface CostBreakdown {
   savings: number;
 }
 
-export function calculateCost(usage: any, modelName: string = 'gpt-realtime'): CostBreakdown {
-  const pricing = OPENAI_PRICING[modelName as keyof typeof OPENAI_PRICING] || OPENAI_PRICING['gpt-realtime'];
+export function calculateCost(usage: any, modelName: string = 'gpt-realtime-2'): CostBreakdown {
+  const pricing = OPENAI_PRICING[modelName as keyof typeof OPENAI_PRICING] || OPENAI_PRICING['gpt-realtime-2'];
 
   // Initialize token counters
   let totalCachedTokens = 0;

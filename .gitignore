@@ -13,6 +13,9 @@ dist-ssr
 .next
 *.local
 
+# TypeScript incremental build info
+*.tsbuildinfo
+
 # Environment files
 .env
 

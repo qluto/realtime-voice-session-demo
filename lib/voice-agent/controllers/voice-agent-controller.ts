@@ -17,6 +17,13 @@ import {
   type PersonalityPreset
 } from '../utils/prompt-presets.ts'
 import { buildAgentInstructions, type DynamicPromptContext } from '../prompts/prompt-builder.ts'
+import {
+  CLIENT_DEFAULT_LIVE_REASONING_EFFORT,
+  CLIENT_DELIBERATION_REASONING_EFFORT,
+  normalizeReasoningEffort,
+  getReasoningEffortOption,
+  type ReasoningEffort
+} from '../config.ts'
 
 interface VoiceAgentControllerOptions {
   tokenEndpoint: string
@@ -38,6 +45,7 @@ export class VoiceAgentController {
   private questionnaireComplete = false
   private currentModality: Modality = 'voice'
   private lastDynamicContext: DynamicPromptContext | null = null
+  private currentReasoningEffort: ReasoningEffort = CLIENT_DEFAULT_LIVE_REASONING_EFFORT
 
   constructor(options: VoiceAgentControllerOptions) {
     const sessionRef: { current: SessionController | null } = { current: null }
@@ -58,7 +66,8 @@ export class VoiceAgentController {
       dom: this.dom,
       summaryController: this.summaryController,
       getDesiredOutputModalities: () => this.getDesiredOutputModalities(),
-      onStatusChange: this.handleConnectionStatusUpdate
+      onStatusChange: this.handleConnectionStatusUpdate,
+      onDeliberationPlan: this.handleDeliberationPlan
     })
 
     sessionRef.current = this.sessionController
@@ -81,6 +90,7 @@ export class VoiceAgentController {
     this.setupQuestionnaireSubscriptions()
     this.setupModalitySubscriptions()
     this.setupPurposeControls()
+    this.setupReasoningControls()
     this.setupConnectionControls()
     this.setupTranscriptCopy()
     this.syncInitialSidebarState()
@@ -140,6 +150,46 @@ export class VoiceAgentController {
     }
 
     this.updatePurposeDescription()
+  }
+
+  private setupReasoningControls() {
+    const select = this.dom.reasoningEffortSelect
+    if (select) {
+      const stored = this.storage.getReasoningEffort()
+      this.currentReasoningEffort = normalizeReasoningEffort(stored, this.currentReasoningEffort)
+      if (Array.from(select.options).some((option) => option.value === this.currentReasoningEffort)) {
+        select.value = this.currentReasoningEffort
+      }
+
+      select.addEventListener('change', () => {
+        this.currentReasoningEffort = normalizeReasoningEffort(select.value, this.currentReasoningEffort)
+        this.storage.setReasoningEffort(this.currentReasoningEffort)
+        this.updateReasoningDescription()
+      })
+    }
+
+    this.updateReasoningDescription()
+  }
+
+  private updateReasoningDescription() {
+    if (this.dom.reasoningEffortDescription) {
+      this.dom.reasoningEffortDescription.textContent = getReasoningEffortOption(this.currentReasoningEffort).description
+    }
+  }
+
+  private handleDeliberationPlan = (context: DynamicPromptContext | null) => {
+    this.lastDynamicContext = context
+    this.syncSessionInstructions(context)
+  }
+
+  private buildDeliberationContext(): string {
+    return [
+      `セッションの目的: ${this.currentPurposePreset.label} — ${this.currentPurposePreset.focusStatement}`,
+      `コーチングスタイル: ${this.activePersonalityPreset.label}`,
+      this.lastPreferenceDirectives.length > 0
+        ? `クライアントの好み: ${this.lastPreferenceDirectives.join(' / ')}`
+        : ''
+    ].filter(Boolean).join('\n')
   }
 
   private setupConnectionControls() {
@@ -270,7 +320,10 @@ export class VoiceAgentController {
         questionnaireCompleted: this.questionnaireComplete,
         preferenceDirectives: this.lastPreferenceDirectives,
         summaryAutoEnabled: this.dom.autoSummaryToggle?.checked ?? true,
-        apiKey
+        apiKey,
+        reasoningEffort: this.currentReasoningEffort,
+        deliberationEffort: CLIENT_DELIBERATION_REASONING_EFFORT,
+        deliberationContext: this.buildDeliberationContext()
       })
     } catch (error) {
       console.error('Failed to connect:', error)
@@ -322,6 +375,9 @@ export class VoiceAgentController {
     }
     if (this.dom.purposeSelect) {
       this.dom.purposeSelect.disabled = connected || connecting
+    }
+    if (this.dom.reasoningEffortSelect) {
+      this.dom.reasoningEffortSelect.disabled = connected || connecting
     }
     this.questionnaireController.setInputsDisabled(connected || connecting)
 

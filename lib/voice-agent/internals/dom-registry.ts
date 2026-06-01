@@ -12,6 +12,8 @@ export interface VoiceAgentDomRefs {
   apiKeyInput: HTMLInputElement | null
   purposeSelect: HTMLSelectElement | null
   purposeDescription: HTMLElement | null
+  reasoningEffortSelect: HTMLSelectElement | null
+  reasoningEffortDescription: HTMLElement | null
   coachCalibratorForm: HTMLFormElement | null
   coachRecommendationLabel: HTMLElement | null
   coachRecommendationDescription: HTMLElement | null
@@ -24,6 +26,13 @@ export interface VoiceAgentDomRefs {
   progressPanel: HTMLElement | null
   currentPhase: HTMLElement | null
   progressNotes: HTMLElement | null
+  deliberationPanel: HTMLElement | null
+  deliberationStatus: HTMLElement | null
+  deliberationEffortBadge: HTMLElement | null
+  deliberationSituation: HTMLElement | null
+  deliberationSelected: HTMLElement | null
+  deliberationCandidates: HTMLElement | null
+  deliberationConfidence: HTMLElement | null
   closureSuggestion: HTMLElement | null
   closureMessage: HTMLElement | null
   autoSummaryToggle: HTMLInputElement | null
@@ -137,6 +146,8 @@ export const collectDomRefs = (): VoiceAgentDomRefs => {
     apiKeyInput: scalarRegistry.apiKeyInput ?? null,
     purposeSelect: scalarRegistry.purposeSelect ?? null,
     purposeDescription: scalarRegistry.purposeDescription ?? null,
+    reasoningEffortSelect: scalarRegistry.reasoningEffortSelect ?? null,
+    reasoningEffortDescription: scalarRegistry.reasoningEffortDescription ?? null,
     coachCalibratorForm: scalarRegistry.coachCalibratorForm ?? null,
     coachRecommendationLabel: scalarRegistry.coachRecommendationLabel ?? null,
     coachRecommendationDescription: scalarRegistry.coachRecommendationDescription ?? null,
@@ -149,6 +160,13 @@ export const collectDomRefs = (): VoiceAgentDomRefs => {
     progressPanel: scalarRegistry.progressPanel ?? null,
     currentPhase: scalarRegistry.currentPhase ?? null,
     progressNotes: scalarRegistry.progressNotes ?? null,
+    deliberationPanel: scalarRegistry.deliberationPanel ?? null,
+    deliberationStatus: scalarRegistry.deliberationStatus ?? null,
+    deliberationEffortBadge: scalarRegistry.deliberationEffortBadge ?? null,
+    deliberationSituation: scalarRegistry.deliberationSituation ?? null,
+    deliberationSelected: scalarRegistry.deliberationSelected ?? null,
+    deliberationCandidates: scalarRegistry.deliberationCandidates ?? null,
+    deliberationConfidence: scalarRegistry.deliberationConfidence ?? null,
     closureSuggestion: scalarRegistry.closureSuggestion ?? null,
     closureMessage: scalarRegistry.closureMessage ?? null,
     autoSummaryToggle: scalarRegistry.autoSummaryToggle ?? null,

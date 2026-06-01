@@ -3,7 +3,8 @@ import { type QuestionnaireResponses } from '../questionnaire/personality-recomm
 const STORAGE_KEYS = {
   questionnaire: 'voiceCoach.questionnaire',
   purpose: 'voiceCoach.purpose',
-  sidebarHidden: 'voiceCoach.sidebarHidden'
+  sidebarHidden: 'voiceCoach.sidebarHidden',
+  reasoningEffort: 'voiceCoach.reasoningEffort'
 } as const
 
 export interface StorageService {
@@ -11,6 +12,8 @@ export interface StorageService {
   setQuestionnaire(responses: QuestionnaireResponses | null): void
   getPurpose(): string | null
   setPurpose(value: string | null): void
+  getReasoningEffort(): string | null
+  setReasoningEffort(value: string | null): void
   getSidebarHidden(): boolean
   setSidebarHidden(hidden: boolean): void
 }
@@ -65,6 +68,10 @@ export const createStorageService = (): StorageService => {
     getPurpose: () => readLocalStorage(STORAGE_KEYS.purpose),
     setPurpose: (value) => {
       writeLocalStorage(STORAGE_KEYS.purpose, value)
+    },
+    getReasoningEffort: () => readLocalStorage(STORAGE_KEYS.reasoningEffort),
+    setReasoningEffort: (value) => {
+      writeLocalStorage(STORAGE_KEYS.reasoningEffort, value)
     },
     getSidebarHidden: () => readLocalStorage(STORAGE_KEYS.sidebarHidden) === 'true',
     setSidebarHidden: (hidden) => {

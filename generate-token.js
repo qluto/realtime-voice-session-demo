@@ -13,10 +13,17 @@ if (!OPENAI_API_KEY) {
   process.exit(1);
 }
 
+const REALTIME_MODEL = process.env.OPENAI_REALTIME_MODEL || 'gpt-realtime-2';
+const REASONING_EFFORT = process.env.OPENAI_REALTIME_REASONING_EFFORT || 'low';
+
 const postData = JSON.stringify({
   session: {
     type: 'realtime',
-    model: 'gpt-realtime'
+    model: REALTIME_MODEL,
+    // gpt-realtime-2 reasons before it speaks; effort tunes latency vs. depth.
+    reasoning: {
+      effort: REASONING_EFFORT
+    }
   }
 });
 

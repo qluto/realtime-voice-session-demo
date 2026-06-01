@@ -13,12 +13,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Environment Setup
 - Requires `.env` with `OPENAI_API_KEY=sk-proj-...`
-- Optional overrides: `OPENAI_REALTIME_MODEL`, `NEXT_PUBLIC_TOKEN_ENDPOINT`
-- OpenAI API key must include Realtime API access
+- Optional overrides: `OPENAI_REALTIME_MODEL` (default `gpt-realtime-2`), `OPENAI_REALTIME_REASONING_EFFORT` (default `low`), `NEXT_PUBLIC_OPENAI_DELIBERATION_EFFORT` (default `high`), `NEXT_PUBLIC_TOKEN_ENDPOINT`
+- OpenAI API key must include Realtime API access (a reasoning-capable realtime model)
 
 ## Architecture Overview
 
-This is a **Weekly Reflection Coaching application** using OpenAI's GPT Realtime API to provide voice-based coaching sessions following ICF (International Coach Federation) Core Competencies.
+This is a **Weekly Reflection Coaching application** using OpenAI's **gpt-realtime-2** model to provide voice-based coaching sessions following ICF (International Coach Federation) Core Competencies. gpt-realtime-2 can reason before it speaks: the app runs the spoken coach at a low reasoning effort for natural latency, while a separate out-of-band **Deliberation Engine** thinks hard (high effort) to choose the next best coaching move and surfaces that thinking in the UI. See `docs/reasoning-deliberation-engine.md`.
 
 ### Core Components
 
@@ -30,9 +30,11 @@ This is a **Weekly Reflection Coaching application** using OpenAI's GPT Realtime
 
 **Logic & Orchestration (`lib/`):**
 - `lib/voice-agent/index.ts` – Core voice interaction logic using `@openai/agents`
-- `lib/voice-agent/session-analyzer/` – Adaptive session intelligence helper
+- `lib/voice-agent/config.ts` – Central model / reasoning-effort configuration
+- `lib/voice-agent/reasoning/` – Deliberation engine + pure JSON parser (out-of-band move selection)
+- `lib/voice-agent/session-analyzer/` – Adaptive session intelligence helper (GROW progress + closure)
 - `lib/voice-agent/utils/` – Timers, usage tracker, prompt presets, logging helpers
-- `lib/voice-agent/prompts/prompt-builder.ts` – Dynamic instructions for the agent
+- `lib/voice-agent/prompts/prompt-builder.ts` – Dynamic instructions, reasoning playbook, and Live Conversation Compass
 - `lib/voice-agent/questionnaire/personality-recommendation.ts` – Questionnaire scoring and messaging
 
 **Backend (Next.js API routes):**
@@ -47,9 +49,15 @@ This is a **Weekly Reflection Coaching application** using OpenAI's GPT Realtime
 - Development server and production build share the same entry points
 
 **Voice Integration:**
-- Uses `@openai/agents` SDK with `RealtimeAgent` / `RealtimeSession`
-- Ephemeral token authentication (generated server-side for security)
+- Uses `@openai/agents` SDK with `RealtimeAgent` / `RealtimeSession` on `gpt-realtime-2`
+- Ephemeral token authentication (generated server-side for security); the token broker provisions `reasoning.effort`
 - Real-time audio transport via WebRTC
+
+**Two-Track Reasoning:**
+- The spoken coach reasons lightly (effort selectable in the sidebar, default `low`) to keep latency natural
+- The `DeliberationEngine` runs high-effort out-of-band `response.create` passes (`conversation: "none"`, `metadata.purpose: "deliberation"`) that generate, score, select, and discard candidate coaching moves
+- The chosen move flows back into the live prompt via `DynamicPromptContext` → the Live Conversation Compass, and into the "思考プロセス" UI panel
+- Background-request errors (`deliberation_` / `progress_` / `summary_consent_` event ids) are isolated so they never tear down the live voice session
 
 **Coaching Session Structure:**
 - 10-minute structured sessions: Opening → Reflection → Insights → Integration → Closing
@@ -69,8 +77,8 @@ This is a **Weekly Reflection Coaching application** using OpenAI's GPT Realtime
 - CLI fallback `generate-token.js` remains available for manual testing
 
 **Usage Analytics:**
-- Real-time token consumption tracking (input/output/cached/audio/text) via console logs
-- Cost breakdown with multiple pricing model support
+- Real-time token consumption tracking (input/output/cached/audio/text/reasoning) via console logs
+- Cost breakdown priced against the active model (gpt-realtime-2 by default); reasoning tokens are billed as output tokens
 - Console logging every 10 seconds during active sessions
 
 **TypeScript Configuration:**

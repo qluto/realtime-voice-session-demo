@@ -1297,6 +1297,244 @@ body.config-sidebar-open {
   border-radius: 4px;
 }
 
+.reasoning-effort-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text-subtle);
+}
+
+.deliberation-panel {
+  background: linear-gradient(160deg, rgba(58, 75, 255, 0.06) 0%, rgba(97, 115, 255, 0.03) 100%);
+}
+
+.deliberation-effort-badge {
+  align-self: center;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(58, 75, 255, 0.12);
+  color: var(--accent-strong);
+  border: 1px solid rgba(58, 75, 255, 0.22);
+  white-space: nowrap;
+}
+
+.deliberation-intro {
+  margin: 1.1rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.deliberation-status {
+  margin: 1rem 0 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.deliberation-status[data-state='thinking'] {
+  color: var(--accent-strong);
+  animation: pulse 1.1s ease-in-out infinite alternate;
+}
+
+.deliberation-status[data-state='ready'] {
+  color: var(--success-fg);
+}
+
+.deliberation-situation {
+  margin: 0.85rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text-strong);
+}
+
+.deliberation-selected:not(:empty) {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-sm);
+  background: rgba(47, 65, 255, 0.1);
+  border: 1px solid rgba(47, 65, 255, 0.22);
+}
+
+.deliberation-selected-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.5rem;
+}
+
+.deliberation-chip {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2f41ff 0%, #6173ff 100%);
+  color: #fff;
+}
+
+.deliberation-selected-mode {
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.deliberation-questions {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.deliberation-questions li {
+  font-size: 0.92rem;
+  color: var(--text-strong);
+  line-height: 1.5;
+}
+
+.deliberation-rationale {
+  margin: 0.6rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.deliberation-focus {
+  margin: 0.45rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.deliberation-focus span,
+.deliberation-candidate-reason span {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.deliberation-section-label {
+  margin: 1.3rem 0 0.6rem;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.deliberation-candidate-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.deliberation-candidate {
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-muted);
+}
+
+.deliberation-candidate.is-selected {
+  border-color: rgba(47, 65, 255, 0.4);
+  background: rgba(47, 65, 255, 0.08);
+}
+
+.deliberation-candidate.is-discarded {
+  opacity: 0.72;
+}
+
+.deliberation-candidate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.deliberation-candidate-mode {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.deliberation-candidate-verdict {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.deliberation-candidate.is-selected .deliberation-candidate-verdict {
+  color: var(--accent-strong);
+}
+
+.deliberation-candidate-move {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-strong);
+}
+
+.deliberation-candidate.is-discarded .deliberation-candidate-move {
+  text-decoration: line-through;
+  text-decoration-color: rgba(122, 126, 153, 0.5);
+}
+
+.deliberation-candidate-question {
+  margin: 0.35rem 0 0;
+  font-size: 0.84rem;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.deliberation-candidate-reason {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.deliberation-confidence-row {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr 2.4rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.deliberation-confidence-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.deliberation-confidence-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(97, 115, 255, 0.16);
+  overflow: hidden;
+}
+
+.deliberation-confidence-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #2f41ff 0%, #6173ff 100%);
+  transition: width 0.4s ease;
+}
+
+.deliberation-confidence-value {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+}
+
 .conversation-end-marker {
   align-self: center;
   padding: 0.4rem 0.8rem;

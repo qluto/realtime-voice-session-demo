@@ -20,6 +20,13 @@ import {
   stopSpeakingAnimation
 } from '../utils/speaking-animation'
 import { SessionAnalyzer } from '../session-analyzer/index.ts'
+import {
+  DeliberationEngine,
+  DELIBERATION_PURPOSE,
+  DELIBERATION_EVENT_PREFIX
+} from '../reasoning/deliberation-engine.ts'
+import { type DynamicPromptContext } from '../prompts/prompt-builder.ts'
+import { CLIENT_REALTIME_MODEL, type ReasoningEffort } from '../config.ts'
 import { type VoiceAgentDomRefs } from '../internals/dom-registry.ts'
 import { type Modality } from '../internals/ui-state.ts'
 import { SummaryController } from './summary-controller.ts'
@@ -33,6 +40,9 @@ interface ConnectOptions {
   preferenceDirectives: string[]
   summaryAutoEnabled: boolean
   apiKey: string
+  reasoningEffort: ReasoningEffort
+  deliberationEffort: ReasoningEffort
+  deliberationContext: string
 }
 
 interface ConnectionStatus {
@@ -47,9 +57,19 @@ interface SessionControllerOptions {
   summaryController: SummaryController
   getDesiredOutputModalities: () => ('audio' | 'text')[]
   onStatusChange: (status: ConnectionStatus) => void
+  onDeliberationPlan: (context: DynamicPromptContext | null) => void
 }
 
-const suppressedPurposeSet = new Set(['progress-score', 'closure-readiness', 'summary-consent-eval'])
+const suppressedPurposeSet = new Set([
+  'progress-score',
+  'closure-readiness',
+  'summary-consent-eval',
+  DELIBERATION_PURPOSE
+])
+
+// Event-id prefixes for out-of-band requests we send ourselves. Errors that
+// reference one of these must never tear down the live voice session.
+const backgroundEventPrefixes = ['progress_', 'summary_consent_', DELIBERATION_EVENT_PREFIX]
 
 export class SessionController {
   private readonly tokenEndpoint: string
@@ -57,8 +77,11 @@ export class SessionController {
   private readonly summaryController: SummaryController
   private readonly getDesiredOutputModalities: () => ('audio' | 'text')[]
   private readonly onStatusChange: (status: ConnectionStatus) => void
+  private readonly onDeliberationPlan: (context: DynamicPromptContext | null) => void
   private session: RealtimeSession | null = null
   private sessionAnalyzer: SessionAnalyzer | null = null
+  private deliberationEngine: DeliberationEngine | null = null
+  private activeModel: string = CLIENT_REALTIME_MODEL
   private isConnected = false
   private isConnecting = false
   private currentModality: Modality = 'voice'
@@ -76,6 +99,7 @@ export class SessionController {
     this.summaryController = options.summaryController
     this.getDesiredOutputModalities = options.getDesiredOutputModalities
     this.onStatusChange = options.onStatusChange
+    this.onDeliberationPlan = options.onDeliberationPlan
   }
 
   async connect(options: ConnectOptions) {
@@ -86,7 +110,8 @@ export class SessionController {
     this.updateStatus(false, true)
 
     try {
-      const token = await this.generateEphemeralToken(options.apiKey)
+      const { token, model } = await this.generateEphemeralToken(options.apiKey, options.reasoningEffort)
+      this.activeModel = model
       this.pendingLocalUserMessages = []
       this.suppressedResponseIds.clear()
       this.suppressedItemIds.clear()
@@ -95,9 +120,12 @@ export class SessionController {
       this.lastOutputModalities = [...options.outputModalities]
 
       console.log('🎛️ Starting session with presets:', {
+        model,
         personality: options.personalityPresetId,
         purpose: options.purposePresetId,
         questionnaireCompleted: options.questionnaireCompleted,
+        liveReasoningEffort: options.reasoningEffort,
+        deliberationEffort: options.deliberationEffort,
         preferenceDirectives: options.preferenceDirectives
       })
 
@@ -107,7 +135,7 @@ export class SessionController {
       })
 
       this.session = new RealtimeSession(agent, {
-        model: 'gpt-realtime',
+        model,
         config: {
           outputModalities: options.outputModalities
         }
@@ -133,6 +161,23 @@ export class SessionController {
         onRequestSummary: () => this.summaryController.requestSummary(true)
       })
       this.summaryController.setSessionAnalyzer(this.sessionAnalyzer)
+
+      this.deliberationEngine?.dispose()
+      this.deliberationEngine = new DeliberationEngine({
+        session: this.session,
+        controls: {
+          panel: this.dom.deliberationPanel || null,
+          status: this.dom.deliberationStatus || null,
+          effortBadge: this.dom.deliberationEffortBadge || null,
+          situation: this.dom.deliberationSituation || null,
+          selected: this.dom.deliberationSelected || null,
+          candidates: this.dom.deliberationCandidates || null,
+          confidence: this.dom.deliberationConfidence || null
+        },
+        effort: options.deliberationEffort,
+        sessionContext: options.deliberationContext,
+        onPlan: (context) => this.onDeliberationPlan(context)
+      })
 
       await this.session.connect({
         apiKey: token
@@ -286,7 +331,7 @@ export class SessionController {
     this.isConnecting = false
     this.updateStatus(true)
     this.updateMicrophoneState()
-    startUsageTracking(this.session)
+    startUsageTracking(this.session, this.activeModel)
     startSessionTimer()
     this.sendInitialGreeting()
   }
@@ -357,9 +402,13 @@ export class SessionController {
     }
   }
 
-  private async generateEphemeralToken(apiKey: string): Promise<string> {
-    if (!this.dom.statusElement) return ''
-    this.dom.statusElement.textContent = 'トークン生成中...'
+  private async generateEphemeralToken(
+    apiKey: string,
+    reasoningEffort: ReasoningEffort
+  ): Promise<{ token: string; model: string }> {
+    if (this.dom.statusElement) {
+      this.dom.statusElement.textContent = 'トークン生成中...'
+    }
 
     try {
       const response = await fetch(this.tokenEndpoint, {
@@ -367,7 +416,7 @@ export class SessionController {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ apiKey })
+        body: JSON.stringify({ apiKey, reasoningEffort })
       })
       if (!response.ok) {
         const errorData = await response.json()
@@ -375,8 +424,9 @@ export class SessionController {
       }
 
       const data = await response.json()
-      console.log('✅ New ephemeral token generated')
-      return data.token
+      const model = typeof data.model === 'string' && data.model ? data.model : CLIENT_REALTIME_MODEL
+      console.log('✅ New ephemeral token generated', { model, reasoningEffort: data.reasoningEffort ?? reasoningEffort })
+      return { token: data.token, model }
     } catch (error) {
       console.error('❌ Failed to generate ephemeral token:', error)
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
@@ -406,7 +456,16 @@ export class SessionController {
     if (event.type === 'session.created') {
       console.log('Connected to OpenAI Realtime API')
       this.handleConnected()
-    } else if (event.type === 'error' || event.type === 'close') {
+    } else if (event.type === 'error') {
+      if (this.isBackgroundEventError(event)) {
+        console.warn('⚠️ Background reasoning request errored (live session preserved):', event)
+        this.deliberationEngine?.disableFromError('API rejected a background reasoning request')
+        return
+      }
+      console.log('Disconnected from OpenAI Realtime API')
+      this.handleDisconnectCleanup()
+      this.updateStatus(false)
+    } else if (event.type === 'close') {
       console.log('Disconnected from OpenAI Realtime API')
       this.handleDisconnectCleanup()
       this.updateStatus(false)
@@ -501,13 +560,45 @@ export class SessionController {
     }
 
     this.sessionAnalyzer?.handleTransportEvent(event)
+    this.deliberationEngine?.handleTransportEvent(event)
   }
 
   private handleSessionError = (error: any) => {
+    if (this.isBackgroundEventError(error)) {
+      console.warn('⚠️ Background reasoning request errored (live session preserved):', error)
+      this.deliberationEngine?.disableFromError('API rejected a background reasoning request')
+      return
+    }
     console.error('Session error:', error)
     alert(`Error: ${error?.error || 'Unknown error occurred'}`)
     this.handleDisconnectCleanup()
     this.updateStatus(false)
+  }
+
+  // Errors caused by our own out-of-band reasoning requests (progress scoring,
+  // summary consent, deliberation) must never disconnect the live voice session.
+  private isBackgroundEventError(payload: any): boolean {
+    if (!payload) return false
+    const candidates = [
+      payload.event_id,
+      payload.eventId,
+      payload.error?.event_id,
+      payload.error?.eventId
+    ]
+    for (const id of candidates) {
+      if (typeof id === 'string' && backgroundEventPrefixes.some((prefix) => id.startsWith(prefix))) {
+        return true
+      }
+    }
+    try {
+      const serialized = JSON.stringify(payload)
+      if (serialized && backgroundEventPrefixes.some((prefix) => serialized.includes(`"${prefix}`))) {
+        return true
+      }
+    } catch {
+      // Ignore non-serializable payloads (e.g. circular SDK objects).
+    }
+    return false
   }
 
   private handleDisconnectCleanup() {
@@ -532,6 +623,8 @@ export class SessionController {
   private cleanupAnalyzer() {
     this.sessionAnalyzer?.dispose()
     this.sessionAnalyzer = null
+    this.deliberationEngine?.dispose()
+    this.deliberationEngine = null
   }
 
   private stopConnectFallbackTimer() {

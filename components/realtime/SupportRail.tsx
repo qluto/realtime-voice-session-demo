@@ -43,6 +43,13 @@ export function SupportRail() {
   const closureMessageRef = useDomNode('closureMessage')
   const acceptSummaryBtnRef = useDomNode('acceptSummaryBtn')
   const continueSessionBtnRef = useDomNode('continueSessionBtn')
+  const deliberationPanelRef = useDomNode('deliberationPanel')
+  const deliberationStatusRef = useDomNode('deliberationStatus')
+  const deliberationEffortBadgeRef = useDomNode('deliberationEffortBadge')
+  const deliberationSituationRef = useDomNode('deliberationSituation')
+  const deliberationSelectedRef = useDomNode('deliberationSelected')
+  const deliberationCandidatesRef = useDomNode('deliberationCandidates')
+  const deliberationConfidenceRef = useDomNode('deliberationConfidence')
 
   return (
     <aside className="support-rail">
@@ -107,6 +114,56 @@ export function SupportRail() {
             </button>
           </div>
         </div>
+      </section>
+      <section
+        id="deliberation-panel"
+        ref={deliberationPanelRef}
+        className="panel deliberation-panel hidden"
+        style={{ display: 'none' }}
+      >
+        <div className="panel-header">
+          <div>
+            <p className="panel-eyebrow">Reasoning preview</p>
+            <h2 className="panel-title">思考プロセス</h2>
+          </div>
+          <span
+            className="deliberation-effort-badge"
+            id="deliberation-effort-badge"
+            ref={deliberationEffortBadgeRef}
+          >
+            推論: High
+          </span>
+        </div>
+        <p className="deliberation-intro">
+          gpt-realtime-2 が会話の裏で多数の打ち手を吟味し、最良の一手を選び、残りを根拠つきで捨てています。
+        </p>
+        <p
+          className="deliberation-status"
+          id="deliberation-status"
+          ref={deliberationStatusRef}
+          data-state="idle"
+          aria-live="polite"
+        ></p>
+        <p
+          className="deliberation-situation"
+          id="deliberation-situation"
+          ref={deliberationSituationRef}
+        ></p>
+        <div
+          className="deliberation-selected"
+          id="deliberation-selected"
+          ref={deliberationSelectedRef}
+        ></div>
+        <div
+          className="deliberation-candidates"
+          id="deliberation-candidates"
+          ref={deliberationCandidatesRef}
+        ></div>
+        <div
+          className="deliberation-confidence"
+          id="deliberation-confidence"
+          ref={deliberationConfidenceRef}
+        ></div>
       </section>
     </aside>
   )
